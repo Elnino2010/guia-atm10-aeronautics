@@ -9,7 +9,7 @@ let IT,IX,MODS,META,TAGS,TI;
 let basep;
 const base=()=>basep??=(async()=>{const [a,m]=await Promise.all([J('data/items.json'),J('data/meta.json')]);IT=[];IX=new Map();MODS=[];META=m;
   for(const [ns,name,L] of a){MODS.push([ns,name,IT.length,L.length]);for(const x of L){IX.set(ns+':'+x[0],IT.length);IT.push({id:ns+':'+x[0],n:x[1],e:x[2]||x[1],k:x[3],m:name})}}})().catch(e=>{basep=null;throw e});
-const tags=async()=>{if(!TAGS){TAGS=await J('data/tags.json');TI=new Map(TAGS.map((t,i)=>[t[0],i]))}return TAGS};
+const tags=async()=>{if(!TAGS){TAGS=await J('data/tags.json');const mc=i=>IT[i]?.id.startsWith('minecraft:')?0:1;TAGS.forEach(t=>t[2].sort((a,b)=>mc(a)-mc(b)));TI=new Map(TAGS.map((t,i)=>[t[0],i]))}return TAGS};
 const icoN=(k,c='')=>k==null||k<0?`<i class="ic no ${c}"></i>`:`<i class="ic ${c}" style="background-image:url(ico/${k>>10}.webp);background-position:${(k%32)/31*100}% ${((k%1024)>>5)/31*100}%"></i>`;
 const ico=(n,c)=>icoN(typeof n=='string'?IT[IX.get(n)]?.k:IT[n]?.k,c);
 const nm=i=>IX.has(i)?IT[IX.get(i)].n:i.split(':').pop().replace(/[_/]/g,' ');
@@ -23,15 +23,17 @@ function slot(v){
   if(v===0||v==null)return'<span class="s"></span>';
   const A=String(v).split('|').map(alt),a=A[0],f=a.k[0];let h='',cls='s',href='',list=[];
   const cnt=(liq)=>(a.c>1||liq?`<b>${liq?(a.c>=1000?a.c/1000+' B':a.c+' mB'):a.c>9999?nf(a.c/1000|0)+'k':a.c}</b>`:'')+(a.p?`<u>${+(+a.p).toFixed(2)}%</u>`:'');
-  if(f=='#'){const t=tag(a.k.slice(1));cls+=' tg';href='#/t/'+a.k.slice(1);list=t?t[2]:[];return`<a class="${cls}" href="${E(href)}" data-c="${list.slice(0,24).join()}" data-t="${E((t?t[1]:a.k)+'\nVale cualquiera de este grupo ('+list.length+')')}">${icoN(IT[list[0]]?.k)}${cnt()}</a>`}
+  if(f=='#'){const t=tag(a.k.slice(1));cls+=' tg';href='#/t/'+a.k.slice(1);list=t?t[2]:[];return`<a class="${cls}" href="${E(href)}" data-t="${E((t?t[1]:a.k)+'\nVale cualquiera de este grupo ('+list.length+')')}">${icoN(IT[list[0]]?.k)}${cnt()}</a>`}
   if('~!@'.includes(f)){const p=META.pseudo[a.k]||[a.k,-1];return`<a class="s" href="${E('#/p/'+encodeURIComponent(a.k))}" data-t="${E(p[0]+(f=='~'?'\nLíquido':f=='!'?'\nQuímico':'\nAbeja'))}">${p[1]>=0?ico(p[1]):`<span class="px">${E(p[0])}</span>`}${cnt(f!='@')}</a>`}
   list=A.map(x=>+x.k).filter(x=>IT[x]);const it=IT[list[0]];
-  return`<a class="${cls}${list.length>1?' tg':''}" href="${E('#/i/'+it.id)}" ${list.length>1?`data-c="${list.slice(0,24).join()}"`:''} data-t="${E(it.n+'\n'+it.m+(list.length>1?'\nValen '+list.length+' objetos':''))}">${icoN(it.k)}${cnt()}</a>`}
+  return`<a class="${cls}${list.length>1?' tg':''}" href="${E('#/i/'+it.id)}" data-t="${E(it.n+'\n'+it.m+(list.length>1?'\nValen '+list.length+' objetos':''))}">${icoN(it.k)}${cnt()}</a>`}
 function recipe(r,n){const T=META.types[RT(n)],[id,g,i,o,x]=r;let h=`<div class="r"><header>${T[3]>=0?ico(T[3]):''}<span>${E(T[2])} <span class="sm">· ${E((MODS.find(m=>m[0]==T[1].split(':')[0])||[,T[1].split(':')[0]])[1])}</span></span></header><div class="rb">`;
   if(g)h+=`<div class="g" style="grid-template-columns:repeat(${g[0]},42px)">${g.slice(1).map(slot).join('')}</div>`;
   if(i.length)h+=`<div class="f">${i.map(slot).join('')}</div>`;
   if(o.length)h+=`<span class="ar" aria-label="da">➜</span><div class="f">${o.map(slot).join('')}</div>`;h+='</div>';
   const nmO=o.length?slotName(o[0]):'';if(nmO)h+=`<div class="rn">${E(nmO)}</div>`;
+  const C=new Map();for(const s of [...(g?g.slice(1):[]),...i])if(s){const a=alt(String(s).split('|')[0]),z='~!'.includes(a.k[0]),y=slotName(s)+(a.k[0]=='#'&&tag(a.k.slice(1))?.[2].length>1||String(s).includes('|')?' (vale cualquiera)':'')+(z?' (mB)':'');C.set(y,(C.get(y)||0)+a.c)}
+  if(C.size)h+=`<div class="ri">${[...C].map(([k,c])=>`${nf(c)}× ${E(k)}`).join('<br>')}</div>`;
   if(x){const L=Object.entries(x).filter(([k])=>XL[k]).map(([k,v])=>XL[k][0]+': '+E((XL[k][1]||String)(v)));if(L.length)h+=`<div class="rx">${L.join(' · ')}</div>`}
   return h+'</div>'}
 function slotName(v){const a=alt(String(v).split('|')[0]),f=a.k[0];return (f=='#'?tag(a.k.slice(1))?.[1]:'~!@'.includes(f)?META.pseudo[a.k]?.[0]:IT[+a.k]?.n)||''}
@@ -160,8 +162,6 @@ async function route(){const h=location.hash||'#/';if(lastH)scr.set(lastH,M.scro
 let back=false;addEventListener('popstate',()=>{});addEventListener('hashchange',()=>{route()});
 if('navigation'in window)navigation.addEventListener('navigate',e=>{back=e.navigationType=='traverse'});
 let gt;$('#gs').oninput=e=>{clearTimeout(gt);const v=e.target.value.trim();gt=setTimeout(()=>{if(v.length>1){const h='#/s/'+encodeURIComponent(v);if(location.hash.startsWith('#/s/')){history.replaceState(null,'',h);route()}else location.hash=h}},250)};
-/* rotar iconos de los grupos */
-setInterval(()=>{if(document.hidden||!IT)return;const s=Date.now()/1400|0;for(const a of $$('.s[data-c]')){const c=a.dataset.c.split(',');if(c.length<2)continue;const i=a.querySelector('.ic'),k=IT[+c[s%c.length]]?.k;if(i&&k>=0){const t=document.createElement('template');t.innerHTML=icoN(k);i.replaceWith(t.content)}}},1400);
 /* etiqueta flotante (ratón) */
 const tip=$('#tip');document.addEventListener('pointerover',e=>{const t=e.pointerType=='mouse'&&e.target.closest?.('[data-t]');if(!t){tip.hidden=true;return}const [a,...b]=t.dataset.t.split('\n');tip.innerHTML=E(a)+b.map(x=>`<small>${E(x)}</small>`).join('');tip.hidden=false});
 document.addEventListener('pointermove',e=>{if(!tip.hidden){tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8)+'px'}});

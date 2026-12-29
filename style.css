@@ -53,3 +53,4 @@ footer{color:var(--m);font-size:.84rem;margin-top:40px;border-top:1px solid var(
 .bs{width:auto;flex:1}.bv.en .bs{display:none}.bv:not(.en) .bc{display:none}.w{padding:14px 12px 50px}}
 @media(prefers-reduced-motion:no-preference){.q::before{transition:background .12s}}
 .q .ck{position:relative;z-index:1;color:#7ddc7d;font-weight:700;pointer-events:none}
+.ri{font-size:.84rem;color:var(--m);margin-top:4px}.rn{font-weight:600}
